@@ -35,12 +35,27 @@ function intro(){
    return;
  }
  stage('panel',1);
- app.innerHTML='<h1>Welcome to the study</h1><p>Try one task in a YouTube prototype, then tell us how it felt.</p><p class="muted">We’ll save your taps, time, ease rating and optional comment. You can stop the task at any point. Your screen and microphone stay off.</p>';
+ app.innerHTML='<h1>Welcome to the study</h1><p>Try one task in a YouTube prototype, then tell us how it felt.</p><p class="muted">We’ll save your taps, time, ease rating and optional comment. You can also choose to record the study tab.</p>';
  app.append(textButton('Continue',brief,'primary'));
 }
 function brief(){
  stage('panel',2);app.innerHTML='<h1>Your task</h1><p></p>';
- app.querySelector('p').textContent=tests[task][1];app.append(textButton('Start task',begin,'primary'));
+ app.querySelector('p').textContent=tests[task][1];
+ const info=document.createElement('p');info.className='muted';info.setAttribute('role','status');
+ const available=prepareCapture();
+ info.textContent=available?'Optional: record only this study tab, without audio, for up to two minutes. Recording stops before feedback. '+(preview?'This preview never uploads the clip.':'If you submit the clip, the researcher can view it in their private Google Drive.'):'Tab recording is unavailable in this browser. Continue here or open the study in desktop Chrome.';
+ app.append(info);
+ const skip=textButton('Start without recording',begin);
+ if(available){
+   const opt=textButton('Choose study tab and start',async()=>{
+     skip.disabled=opt.disabled=true;
+     try{await startCapture();begin()}catch(e){
+       info.textContent=e.name==='NotAllowedError'?'Sharing was canceled. Choose the study tab again or start without recording.':e.message;
+       skip.disabled=opt.disabled=false;
+     }
+   },'primary');app.append(opt,document.createTextNode(' '));
+ }
+ app.append(skip);
 }
 function begin(){
  record={version:'1.0',id:crypto.randomUUID(),task,taps:0,misses:0,usedFilter:false,path:[],selected:''};
@@ -48,7 +63,7 @@ function begin(){
 }
 function log(action){if(record.path.length<220)record.path.push((elapsed()).toFixed(1)+'s '+screen+' / '+action)}
 function elapsed(){return (performance.now()-start)/1000}
-function finish(ok){record.outcome=ok?'completed':'gave-up';record.seconds=Number(elapsed().toFixed(1));feedback()}
+function finish(ok){stopCapture();record.outcome=ok?'completed':'gave-up';record.seconds=Number(elapsed().toFixed(1));feedback()}
 function selectItem(id){
  record.selected=id;
  const ok= task==='duration'?id==='routine':task==='reset'?id==='short':['science','routine'].includes(id);
@@ -59,6 +74,11 @@ function show(next){
  stage('prototype',2);
  screen=next;app.innerHTML='<div class="layout"><aside><h1></h1><p class="muted">Use the prototype as you normally would.</p></aside><section class="phone" aria-label="YouTube prototype"></section></div>';
  app.querySelector('h1').textContent=tests[task][1];app.querySelector('aside').append(textButton('I can’t finish this task',()=>{log('gave up');finish(false)},'skip'));
+ if(recorder?.state==='recording'){
+   const stop=textButton('Stop tab recording',stopCapture);
+   app.querySelector('aside').append(stop);
+   captureDone.then(()=>stop.remove());
+ }
  const phone=app.querySelector('.phone');
  phone.onclick=e=>{if(!e.target.closest('button')){record.taps++;record.misses++;log('miss');if(task==='navigation')finish(false)}};
  function action(label,fn){record.taps++;log(label);fn()}
@@ -92,7 +112,7 @@ function show(next){
  }else if(next==='filters'){
    target('Over 20 minutes',0,62,100,8,filter);target('Back',0,4,16,9,()=>show(previous));
  }else {finishAfterPaint()}
- function finishAfterPaint(){record.seconds=Number(elapsed().toFixed(1));record.outcome='completed';app.querySelector('.skip').remove();app.querySelector('aside').append(textButton('Continue to rating',feedback,'primary'))}
+ function finishAfterPaint(){stopCapture();record.seconds=Number(elapsed().toFixed(1));record.outcome='completed';app.querySelector('.skip').remove();app.querySelector('aside').append(textButton('Continue to rating',feedback,'primary'))}
 }
 function feedback(){
  stage('panel',3);
@@ -101,15 +121,22 @@ function feedback(){
  for(let i=1;i<=5;i++){const l=document.createElement('label');l.className='choice';l.innerHTML='<input required type="radio" name="ease" value="'+i+'"><span>'+i+'</span>';form.querySelector('.scale').append(l)}
  form.onsubmit=e=>{e.preventDefault();record.ease=Number(form.elements.ease.value);comment()};
 }
-function comment(){
+async function comment(){
+ await captureDone;
  stage('panel',4);
  app.innerHTML='<form><h1><label for="note">What, if anything, slowed you down?</label></h1><p class="muted">Optional</p><textarea id="note" maxlength="500"></textarea><button class="primary">Finish study</button></form>';
- app.querySelector('form').onsubmit=e=>{e.preventDefault();record.note=app.querySelector('textarea').value.trim();sessionStorage.setItem(key,JSON.stringify(record));send()};
+ const form=app.querySelector('form');
+ if(clip){
+   const label=document.createElement('label');label.style.display='block';label.innerHTML='<input type="checkbox" id="includeClip"> '+(preview?'Include tab recording in this preview (no upload)':'Include my tab recording and save it to the researcher’s private Google Drive.');
+   form.insertBefore(label,form.querySelector('button'));
+ }else if(captureMessage){const msg=document.createElement('p');msg.textContent=captureMessage;form.prepend(msg)}
+ form.onsubmit=e=>{e.preventDefault();record.note=app.querySelector('textarea').value.trim();record.clipConsent=!!form.querySelector('#includeClip:checked');if(!record.clipConsent)clip=null;if(!record.clipConsent)sessionStorage.setItem(key,JSON.stringify(record));send()};
 }
 async function send(){
  app.innerHTML='<h1>Saving your response…</h1>';
  try{
-   if(!preview){if(!window.COLLECTOR)throw Error('offline');const response=await fetch(window.COLLECTOR,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(record),signal:AbortSignal.timeout(35000)});const receipt=await response.json();if(!receipt.ok||receipt.id!==record.id)throw Error('unconfirmed')}
+   if(!preview){if(!window.COLLECTOR)throw Error('offline');const payload={...record};if(record.clipConsent&&clip)payload.clip=await encodeClip(clip);const response=await fetch(window.COLLECTOR,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload),signal:AbortSignal.timeout(100000)});const receipt=await response.json();if(!receipt.ok||receipt.id!==record.id||(payload.clip&&!receipt.clipSaved))throw Error('unconfirmed')}
+   clip=null;
    stage('panel',5);sessionStorage.removeItem(key);app.innerHTML='<h1>Thanks for testing.</h1><p></p>';app.querySelector('p').textContent=preview?'Preview finished. No response was sent.':'Your response was saved. You can close this page.';
  }catch{app.innerHTML='<h1>Save could not be confirmed.</h1><p>Your response is kept in this tab. Retry to confirm it.</p>';app.append(textButton('Retry saving',send,'primary'))}
 }
