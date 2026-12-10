@@ -1,9 +1,7 @@
 const app = document.querySelector('#app');
 const find = 'Find a podcast about better sleep that is longer than 20 minutes. Open the episode you would choose.';
 const tests = {
-  baseline:['Original podcast task',find,'home'],
-  mixed:['Mixed search results',find,'home'],
-  shortcut:['Visible duration shortcut',find,'home'],
+  shortcut:['Find a longer sleep podcast',find,'home'],
   navigation:['First click on Home','You want to browse podcast shows without searching for a title. Where would you tap first?','home'],
   duration:['Choosing by duration','You have 35 minutes. Open a full episode about sleep that lasts between 20 and 35 minutes.','list'],
   reset:['Changing your mind','You just looked for long episodes. Now find a sleep tip under one minute and open it.','list']
@@ -16,6 +14,7 @@ const items = {
 };
 const task = new URLSearchParams(location.search).get('task');
 const preview = new URLSearchParams(location.search).has('preview');
+const retiredTask = task === 'baseline' || task === 'mixed';
 const key = 'youtube-ux-pending-'+task+(preview?'-preview':'');
 let record, screen, start, longOnly, previous;
 const textButton = (label,action,cls='') => {const b=document.createElement('button'); b.textContent=label;b.className=cls;b.onclick=action;return b};
@@ -29,6 +28,7 @@ function intro(){
  if(!Object.hasOwn(tests,task)){
    stage('library',0);
    app.innerHTML='<h1>Study tasks</h1><p>Choose a task to begin.</p><div class="grid"></div>';
+   if(retiredTask)app.querySelector('p').textContent='This podcast task was retired. Choose Find a longer sleep podcast to open the current version.';
    for(const [id,[label]] of Object.entries(tests)){
      const a=document.createElement('a');a.className='tile';a.href='?task='+id+(preview?'&preview':'');a.textContent=label;app.lastChild.append(a);
    }
@@ -59,7 +59,7 @@ function brief(){
 }
 function begin(){
  record={version:'1.0',id:crypto.randomUUID(),task,taps:0,misses:0,usedFilter:false,path:[],selected:''};
- start=performance.now();longOnly=task==='reset';previous='results';show(tests[task][2]);
+ start=performance.now();longOnly=task==='reset';previous='list';show(tests[task][2]);
 }
 function log(action){if(record.path.length<220)record.path.push((elapsed()).toFixed(1)+'s '+screen+' / '+action)}
 function elapsed(){return (performance.now()-start)/1000}
@@ -84,7 +84,7 @@ function show(next){
  function action(label,fn){record.taps++;log(label);fn()}
  function target(name,x,y,w,h,fn){const b=textButton('',()=>action(name,fn),'hot');b.setAttribute('aria-label',name);Object.assign(b.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});phone.append(b)}
  function btn(label,fn,parent=phone){parent.append(textButton(label,()=>action(label,fn)))}
- function filter(){record.usedFilter=true;longOnly=true;show(task==='baseline'?'filtered':'list')}
+ function filter(){record.usedFilter=true;longOnly=true;show('list')}
  if(['list','menu','duration-menu','other'].includes(next)){
    phone.classList.add('native');phone.innerHTML='<div class="toolbar"></div>';const bar=phone.firstChild;
    btn('‹ Back',()=>show(next==='other'?previous:next==='duration-menu'?'menu':next==='menu'?'list':'search'),bar);
@@ -99,18 +99,12 @@ function show(next){
    const order=longOnly?['science','routine']:task==='duration'?['science','quick','routine','short']:['short','quick','science','routine'];
    for(const id of order){const [title,time,channel]=items[id];const card=textButton('',()=>action('Open '+id,()=>selectItem(id)),'card');card.innerHTML='<span class="art"><strong></strong><small></small></span><span class="meta"></span>';card.querySelector('strong').textContent=title;card.querySelector('small').textContent=time;card.querySelector('.meta').textContent=channel;phone.append(card)}return
  }
- const img=document.createElement('img');img.src='assets/'+next+'.png';img.alt={home:'YouTube Home',search:'Search suggestions',results:'Mixed search results',filtered:'Long episodes',filters:'Duration filter options',options:'Search options',science:'The science of better sleep',routine:'Building a better bedtime routine'}[next];phone.append(img);
+ const img=document.createElement('img');img.src='assets/'+next+'.png';img.alt={home:'YouTube Home',search:'Search suggestions',science:'The science of better sleep',routine:'Building a better bedtime routine'}[next];phone.append(img);
  if(next==='home'){
    target('Search',87,5,13,6,()=>task==='navigation'?finish(false):show('search'));
    if(task==='navigation')target('Podcasts',62,10,21,5.5,()=>finish(true));
  }else if(next==='search'){
-   const search=()=>show(task==='baseline'?'results':'list');target('Search better sleep podcast',0,9,100,11,search);target('Search keyboard submit',84,85,16,8,search);target('Back',0,5,10,5,()=>show('home'));
- }else if(next==='results'||next==='filtered'||next==='options'){
-   if(next==='options'){target('Search filters',47,6,52,11,()=>show('filters'));target('Dismiss menu',0,19,100,81,()=>show(previous));return}
-   target('More search options',88,4,12,8,()=>{previous=next;show('options')});target('Open first episode',0,17,98,37,()=>selectItem('science'));
-   target('Open second result',0,54,98,36,()=>selectItem(next==='filtered'?'routine':'short'));target('Back',0,4,12,8,()=>show('search'));
- }else if(next==='filters'){
-   target('Over 20 minutes',0,62,100,8,filter);target('Back',0,4,16,9,()=>show(previous));
+   const search=()=>show('list');target('Search better sleep podcast',0,9,100,11,search);target('Search keyboard submit',84,85,16,8,search);target('Back',0,5,10,5,()=>show('home'));
  }else {finishAfterPaint()}
  function finishAfterPaint(){stopCapture();record.seconds=Number(elapsed().toFixed(1));record.outcome='completed';app.querySelector('.skip').remove();app.querySelector('aside').append(textButton('Continue to rating',feedback,'primary'))}
 }
