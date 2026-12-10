@@ -19,9 +19,27 @@ const preview = new URLSearchParams(location.search).has('preview');
 const key = 'youtube-ux-pending-'+task+(preview?'-preview':'');
 let record, screen, start, longOnly, previous;
 const textButton = (label,action,cls='') => {const b=document.createElement('button'); b.textContent=label;b.className=cls;b.onclick=action;return b};
+function stage(name, number){
+ app.className=name;
+ const progress=document.querySelector('#progress');
+ progress.hidden=!number;
+ if(number){progress.textContent=['','Welcome','Prototype task','Ease rating','Feedback','Finished'][number]+' · '+number+' of 5';progress.style.setProperty('--progress',number*20+'%')}
+}
 function intro(){
- if(!Object.hasOwn(tests,task)){app.innerHTML='<h1>Choose a study task</h1><div class="grid"></div>';for(const [id,[label]] of Object.entries(tests)){const a=document.createElement('a');a.className='tile';a.textContent=label;a.href='?task='+id+(preview?'&preview':'');app.lastChild.append(a)}return}
- app.innerHTML='<h1>Your task</h1><p></p><p class="muted">This class study records your taps, time, ease rating and optional comment. Skip any task you can’t finish. No name, camera or screen recording.</p>';
+ if(!Object.hasOwn(tests,task)){
+   stage('library',0);
+   app.innerHTML='<h1>Study tasks</h1><p>Choose a task to begin.</p><div class="grid"></div>';
+   for(const [id,[label]] of Object.entries(tests)){
+     const a=document.createElement('a');a.className='tile';a.href='?task='+id+(preview?'&preview':'');a.textContent=label;app.lastChild.append(a);
+   }
+   return;
+ }
+ stage('panel',1);
+ app.innerHTML='<h1>Welcome to the study</h1><p>Try one task in a YouTube prototype, then tell us how it felt.</p><p class="muted">We’ll save your taps, time, ease rating and optional comment. You can stop the task at any point. Your screen and microphone stay off.</p>';
+ app.append(textButton('Continue',brief,'primary'));
+}
+function brief(){
+ stage('panel',2);app.innerHTML='<h1>Your task</h1><p></p>';
  app.querySelector('p').textContent=tests[task][1];app.append(textButton('Start task',begin,'primary'));
 }
 function begin(){
@@ -38,6 +56,7 @@ function selectItem(id){
  if(ok){finish(true);return} previous=screen;show('other');
 }
 function show(next){
+ stage('prototype',2);
  screen=next;app.innerHTML='<div class="layout"><aside><h1></h1><p class="muted">Use the prototype as you normally would.</p></aside><section class="phone" aria-label="YouTube prototype"></section></div>';
  app.querySelector('h1').textContent=tests[task][1];app.querySelector('aside').append(textButton('I can’t finish this task',()=>{log('gave up');finish(false)},'skip'));
  const phone=app.querySelector('.phone');
@@ -76,15 +95,22 @@ function show(next){
  function finishAfterPaint(){record.seconds=Number(elapsed().toFixed(1));record.outcome='completed';app.querySelector('.skip').remove();app.querySelector('aside').append(textButton('Continue to rating',feedback,'primary'))}
 }
 function feedback(){
- app.innerHTML='<h1>How easy or difficult was it?</h1><form><fieldset><legend>1 = Very difficult · 5 = Very easy</legend></fieldset><label>What, if anything, slowed you down? (optional)<textarea maxlength="500"></textarea></label><button class="primary">Submit response</button></form>';const form=app.querySelector('form');
- for(let i=1;i<=5;i++){const l=document.createElement('label');l.className='choice';l.innerHTML='<input required type="radio" name="ease" value="'+i+'"> '+i;form.querySelector('fieldset').append(l)}
- form.onsubmit=e=>{e.preventDefault();record.ease=Number(form.elements.ease.value);record.note=form.querySelector('textarea').value.trim();sessionStorage.setItem(key,JSON.stringify(record));send()};
+ stage('panel',3);
+ app.innerHTML='<h1>How easy or difficult was the task?</h1><form><fieldset aria-label="Ease rating"><div class="scale"></div><div class="ends"><span>Very difficult</span><span>Very easy</span></div></fieldset><button class="primary">Continue</button></form>';
+ const form=app.querySelector('form');
+ for(let i=1;i<=5;i++){const l=document.createElement('label');l.className='choice';l.innerHTML='<input required type="radio" name="ease" value="'+i+'"><span>'+i+'</span>';form.querySelector('.scale').append(l)}
+ form.onsubmit=e=>{e.preventDefault();record.ease=Number(form.elements.ease.value);comment()};
+}
+function comment(){
+ stage('panel',4);
+ app.innerHTML='<form><h1><label for="note">What, if anything, slowed you down?</label></h1><p class="muted">Optional</p><textarea id="note" maxlength="500"></textarea><button class="primary">Finish study</button></form>';
+ app.querySelector('form').onsubmit=e=>{e.preventDefault();record.note=app.querySelector('textarea').value.trim();sessionStorage.setItem(key,JSON.stringify(record));send()};
 }
 async function send(){
  app.innerHTML='<h1>Saving your response…</h1>';
  try{
    if(!preview){if(!window.COLLECTOR)throw Error('offline');const response=await fetch(window.COLLECTOR,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(record),signal:AbortSignal.timeout(35000)});const receipt=await response.json();if(!receipt.ok||receipt.id!==record.id)throw Error('unconfirmed')}
-   sessionStorage.removeItem(key);app.innerHTML='<h1>Thanks for testing.</h1><p></p>';app.querySelector('p').textContent=preview?'Preview finished. No response was sent.':'Your response was saved. You can close this page.';
+   stage('panel',5);sessionStorage.removeItem(key);app.innerHTML='<h1>Thanks for testing.</h1><p></p>';app.querySelector('p').textContent=preview?'Preview finished. No response was sent.':'Your response was saved. You can close this page.';
  }catch{app.innerHTML='<h1>Save could not be confirmed.</h1><p>Your response is kept in this tab. Retry to confirm it.</p>';app.append(textButton('Retry saving',send,'primary'))}
 }
 const pending=sessionStorage.getItem(key);if(pending&&Object.hasOwn(tests,task)){record=JSON.parse(pending);send()}else intro();
