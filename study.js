@@ -16,7 +16,7 @@ const task = new URLSearchParams(location.search).get('task');
 const preview = new URLSearchParams(location.search).has('preview');
 const retiredTask = task === 'baseline' || task === 'mixed';
 const key = 'youtube-ux-pending-'+task+(preview?'-preview':'');
-let record, screen, start, longOnly, previous;
+let record, screen, start, longOnly, previous, listFrom, searchFrom, query;
 const textButton = (label,action,cls='') => {const b=document.createElement('button'); b.textContent=label;b.className=cls;b.onclick=action;return b};
 function stage(name, number){
  app.className=name;
@@ -58,8 +58,8 @@ function brief(){
  app.append(skip);
 }
 function begin(){
- record={version:'1.0',id:crypto.randomUUID(),task,taps:0,misses:0,usedFilter:false,path:[],selected:''};
- start=performance.now();longOnly=task==='reset';previous='list';show(tests[task][2]);
+ record={version:'1.1',id:crypto.randomUUID(),task,taps:0,misses:0,usedFilter:false,path:[],selected:'',prototypeBlocked:false};
+ start=performance.now();longOnly=task==='reset';previous='list';listFrom='home';searchFrom='home';query='better sleep podcast';show(tests[task][2]);
 }
 function log(action){if(record.path.length<220)record.path.push((elapsed()).toFixed(1)+'s '+screen+' / '+action)}
 function elapsed(){return (performance.now()-start)/1000}
@@ -80,32 +80,54 @@ function show(next){
    captureDone.then(()=>stop.remove());
  }
  const phone=app.querySelector('.phone');
- phone.onclick=e=>{if(!e.target.closest('button')){record.taps++;record.misses++;log('miss');if(task==='navigation')finish(false)}};
- function action(label,fn){record.taps++;log(label);fn()}
- function target(name,x,y,w,h,fn){const b=textButton('',()=>action(name,fn),'hot');b.setAttribute('aria-label',name);Object.assign(b.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});phone.append(b)}
+ phone.onclick=e=>{if(!e.target.closest('button,input,label,a,form')){record.taps++;record.misses++;log('unwired tap')}};
+ function action(label,fn){record.taps++;if(!record.firstAction)record.firstAction=label;log(label);fn()}
+ function target(name,x,y,w,h,fn,parent=phone){const b=textButton('',()=>action(name,fn),'hot');b.setAttribute('aria-label',name);Object.assign(b.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});parent.append(b)}
  function btn(label,fn,parent=phone){parent.append(textButton(label,()=>action(label,fn)))}
  function filter(){record.usedFilter=true;longOnly=true;show('list')}
  if(['list','menu','duration-menu','other'].includes(next)){
    phone.classList.add('native');phone.innerHTML='<div class="toolbar"></div>';const bar=phone.firstChild;
-   btn('‹ Back',()=>show(next==='other'?previous:next==='duration-menu'?'menu':next==='menu'?'list':'search'),bar);
+   btn('‹ Back',()=>show(next==='other'?previous:next==='duration-menu'?'menu':next==='menu'?'list':listFrom),bar);
    if(next==='other'){const p=document.createElement('p');p.textContent=items[record.selected][0]+' · '+items[record.selected][1];phone.append(p);return}
    if(next==='menu'){btn('Search filters',()=>show('duration-menu'));return}
    if(next==='duration-menu'){btn('Over 20 minutes',filter);btn('Any duration',()=>{longOnly=false;show('list')});return}
-   const label=document.createElement('span');label.textContent='better sleep podcast';bar.append(label);btn('⋮',()=>show('menu'),bar);bar.lastChild.setAttribute('aria-label','More search options');
+   const label=document.createElement('span');label.textContent=query;bar.append(label);btn('⋮',()=>show('menu'),bar);bar.lastChild.setAttribute('aria-label','More search options');
    const chips=document.createElement('div');chips.className='chips';phone.append(chips);
    btn('All',()=>{longOnly=false;show('list')},chips);
    if(longOnly)btn('Over 20 minutes ×',()=>{longOnly=false;show('list')},chips);
-   else if(task==='shortcut')btn('Long Videos / Podcasts',filter,chips);
+   else if(task==='shortcut')btn('Over 20 minutes',filter,chips);
    const order=longOnly?['science','routine']:task==='duration'?['science','quick','routine','short']:['short','quick','science','routine'];
    for(const id of order){const [title,time,channel]=items[id];const card=textButton('',()=>action('Open '+id,()=>selectItem(id)),'card');card.innerHTML='<span class="art"><strong></strong><small></small></span><span class="meta"></span>';card.querySelector('strong').textContent=title;card.querySelector('small').textContent=time;card.querySelector('.meta').textContent=channel;phone.append(card)}return
  }
- const img=document.createElement('img');img.src='assets/'+next+'.png';img.alt={home:'YouTube Home',search:'Search suggestions',science:'The science of better sleep',routine:'Building a better bedtime routine'}[next];phone.append(img);
+ const openPodcasts=()=>task==='navigation'?finish(record.firstAction==='Podcasts'):show('podcasts');
+ function openSearch(origin){if(task==='navigation'){finish(false);return}searchFrom=origin;show('search')}
+ function openResults(origin,nextQuery='better sleep podcast'){listFrom=origin;longOnly=false;query=nextQuery;show('list')}
  if(next==='home'){
-   target('Search',87,5,13,6,()=>task==='navigation'?finish(false):show('search'));
-   if(task==='navigation')target('Podcasts',62,10,21,5.5,()=>finish(true));
- }else if(next==='search'){
-   const search=()=>show('list');target('Search better sleep podcast',0,9,100,11,search);target('Search keyboard submit',84,85,16,8,search);target('Back',0,5,10,5,()=>show('home'));
- }else {finishAfterPaint()}
+   phone.classList.add('scroll-phone');
+   const hero=document.createElement('div');hero.className='home-art';phone.append(hero);
+   const img=document.createElement('img');img.src='assets/home.png';img.alt='YouTube Home feed';hero.append(img);
+   target('Search',87,5,13,6,()=>openSearch('home'),hero);
+   target('Podcasts',62,10,21,5.5,openPodcasts,hero);
+   const feed=document.createElement('section');feed.className='native home-feed';feed.innerHTML='<h2>Podcasts</h2><p>Browse shows and episodes.</p>';phone.append(feed);
+   btn('Podcasts',openPodcasts,feed);
+ }else if(next==='podcasts'||next==='search'){
+   phone.classList.add('native','scroll-phone');
+   const bar=document.createElement('div');bar.className='toolbar';
+   phone.append(bar);btn('‹ Back',()=>show(next==='podcasts'?'home':searchFrom),bar);
+   const h=document.createElement('h2');h.className='route-title';h.textContent=next==='podcasts'?'Podcasts':'Search YouTube';bar.append(h);
+   if(next==='podcasts')btn('Search',()=>openSearch('podcasts'),bar);
+   else {
+     const form=document.createElement('form');form.className='yt-search-form';
+     const field=document.createElement('input');field.type='search';field.name='q';field.required=true;field.placeholder='Search videos and podcasts';field.setAttribute('aria-label','Search videos and podcasts');
+     const go=textButton('Search',null);go.type='submit';form.append(field,go);phone.append(form);
+     form.onsubmit=e=>{e.preventDefault();const q=field.value.trim();if(!q)return;action('Submit search',()=>openResults('search',q));};
+   }
+   const choices=document.createElement('div');choices.className='topic-results';phone.append(choices);
+   const caption=document.createElement('p');caption.textContent=next==='podcasts'?'Browse by topic':'Suggested search';choices.append(caption);
+   btn('Better sleep podcasts',()=>openResults(next),choices);
+ }else{
+   const img=document.createElement('img');img.src='assets/'+next+'.png';img.alt=items[next][0];phone.append(img);finishAfterPaint();
+ }
  function finishAfterPaint(){stopCapture();record.seconds=Number(elapsed().toFixed(1));record.outcome='completed';app.querySelector('.skip').remove();app.querySelector('aside').append(textButton('Continue to rating',feedback,'primary'))}
 }
 function feedback(){
@@ -120,11 +142,13 @@ async function comment(){
  stage('panel',4);
  app.innerHTML='<form><h1><label for="note">What, if anything, slowed you down?</label></h1><p class="muted">Optional</p><textarea id="note" maxlength="500"></textarea><button class="primary">Finish study</button></form>';
  const form=app.querySelector('form');
+ const blocked=document.createElement('label');blocked.className='block-check';blocked.innerHTML='<input type="checkbox" id="prototypeBlocked"> A control I expected to use didn’t work.';
+ form.insertBefore(blocked,form.querySelector('button'));
  if(clip){
    const label=document.createElement('label');label.style.display='block';label.innerHTML='<input type="checkbox" id="includeClip"> '+(preview?'Include tab recording in this preview (no upload)':'Include my tab recording and save it to the researcher’s private Google Drive.');
    form.insertBefore(label,form.querySelector('button'));
  }else if(captureMessage){const msg=document.createElement('p');msg.textContent=captureMessage;form.prepend(msg)}
- form.onsubmit=e=>{e.preventDefault();record.note=app.querySelector('textarea').value.trim();record.clipConsent=!!form.querySelector('#includeClip:checked');if(!record.clipConsent)clip=null;if(!record.clipConsent)sessionStorage.setItem(key,JSON.stringify(record));send()};
+ form.onsubmit=e=>{e.preventDefault();record.prototypeBlocked=!!form.querySelector('#prototypeBlocked:checked');const note=app.querySelector('textarea').value.trim();record.note=record.prototypeBlocked?('[Prototype blocked] '+note).slice(0,500):note;record.clipConsent=!!form.querySelector('#includeClip:checked');if(!record.clipConsent)clip=null;if(!record.clipConsent)sessionStorage.setItem(key,JSON.stringify(record));send()};
 }
 async function send(){
  app.innerHTML='<h1>Saving your response…</h1>';
