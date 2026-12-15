@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YouTube redesign retest</title><link rel="stylesheet" href="study.css?v=multi-route-1-1"><style>.pin-phone .yt-head{border-bottom:1px solid #292929}.pin-phone .pin-feed{height:auto;margin-top:-13%;clip-path:inset(9% 0 0)}.pin-phone h2{margin:10px;font-size:20px}.pin-phone .yt-active{background:#fff;color:#111}.yt-channels{margin:9px 0}.yt-channel{display:flex;align-items:center;gap:8px;border-bottom:1px solid #2a2a2a;padding:7px 4px}.yt-channel button{margin-left:auto;background:none}.yt-channel small{color:#ddd;border:1px solid #666;border-radius:8px;padding:0 4px}.yt-avatar{display:grid;place-items:center;width:31px;height:31px;border-radius:50%;background:#5442aa;color:white;font-weight:700}.yt-sheet{position:absolute;bottom:12px;left:4px;right:4px;padding:8px;background:#202020;border-radius:12px;border:1px solid #555}.yt-sheet button{display:block;width:100%;text-align:left;margin:2px 0}</style><header><span class="brand">▶</span> YouTube redesign retest<span id="progress" hidden></span></header><main id="app"></main><script src="config.js"></script><script src="capture.js"></script><script>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YouTube redesign retest</title><link rel="stylesheet" href="study.css?v=multi-route-1-1"><style>.phone.exact-phone{width:min(100%,calc(78vh * 591 / 1280));height:auto;max-height:none;aspect-ratio:591/1280;overflow:hidden;border:0;border-radius:0;background:#0f0f0f}.exact-art{inset:0;position:absolute;user-select:none;pointer-events:none}.exact-phone .hot{z-index:2;border:0;background:transparent}.exact-scroll{position:absolute;z-index:1;left:0;right:0;top:16.015625%;height:74.6875%;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain}.exact-scroll::-webkit-scrollbar{display:none}.exact-scroll-stack{position:relative;aspect-ratio:591/1464;background:#0f0f0f}.exact-scroll-baseline{position:absolute;left:0;right:0;top:0;height:65.300547%;overflow:hidden}.exact-scroll-baseline img{position:absolute;top:-21.4435%;left:0;width:100%;height:auto;max-width:none;pointer-events:none}.exact-scroll-stack .exact-extra{position:absolute;left:0;top:66.666667%;width:100%;height:33.333333%;pointer-events:none}.exact-scroll .hot{z-index:3}</style><header><span class="brand">▶</span> YouTube redesign retest<span id="progress" hidden></span></header><main id="app"></main><script src="config.js"></script><script src="capture.js"></script><script>
 const app = document.querySelector('#app');
 const find = 'Find a podcast about better sleep that is longer than 20 minutes. Open the episode you would choose.';
 const tests = {
@@ -19,7 +19,7 @@ const prompts = ["Imagine you want something to listen to about getting better s
 let taskIndex=0, nextStart, reachedAt, pinned=false, leftAfterPin=false, firstAction='', outcomes=[];
 const preview = new URLSearchParams(location.search).has('preview');
 const retiredTask = task === 'baseline' || task === 'mixed';
-const key = 'youtube-ux-pending-two-task-retest'+(preview?'-preview':'');
+const key = 'youtube-ux-pending-two-task-retest-v21'+(preview?'-preview':'');
 let record, screen, start, longOnly, previous, listFrom, searchFrom, query;
 const textButton = (label,action,cls='') => {const b=document.createElement('button'); b.textContent=label;b.className=cls;b.onclick=action;return b};
 function stage(name, number){
@@ -62,7 +62,7 @@ function brief(){
  app.append(skip);
 }
 function begin(){
- record={version:'2.0-two-task',id:crypto.randomUUID(),task:'two-task-retest',taps:0,misses:0,usedFilter:false,path:[],selected:'',prototypeBlocked:false};
+ record={version:'2.1-maze-fidelity',id:crypto.randomUUID(),task:'two-task-retest',taps:0,misses:0,usedFilter:false,path:[],selected:'',prototypeBlocked:false};
  start=performance.now();nextStart=start;taskIndex=0;outcomes=[];longOnly=task==='reset';previous='list';listFrom='home';searchFrom='home';query='better sleep podcast';show(tests[task][2]);
 }
 function log(action){if(record.path.length<220)record.path.push((elapsed()).toFixed(1)+'s '+(taskIndex+1)+' / '+screen+' / '+action)}
@@ -86,104 +86,52 @@ function selectItem(id){
  if(ok && ['science','routine'].includes(id)){show(id);return}
  if(ok){finish(true);return} previous=screen;show('other');
 }
-function show(next){
+const exactFrames={"305:349":{"title":"Podcast · 01 · Search results","links":[["More search options",529,65,62,70,"NAVIGATE_TO","305:445"],["Edit search query",62,68,415,65,"NAVIGATE_TO","305:760"],["Back",0,64,62,71,"GO_BACK",null],["Over 20 minutes",102,145,202,49,"NAVIGATE_TO","305:566"],["One sleep habit",0,205,591,488,"NAVIGATE_TO","305:652"],["Five things to do before bed",0,693,591,488,"NAVIGATE_TO","305:672"],["The science of better sleep",0,1181,591,488,"NAVIGATE_TO","305:632"],["Go Home",46,1162,122,70,"NAVIGATE_TO","305:692"]]},"305:445":{"title":"Podcast · 02 · Search options","links":[["Dismiss options",0,64,591,1216,"GO_BACK",null],["Search filters",0,1113,591,75,"NAVIGATE_TO","305:546"],["Cancel",0,1190,591,65,"GO_BACK",null]]},"305:546":{"title":"Podcast · 03 · Search filters","links":[["Back to results",0,64,75,74,"NAVIGATE_TO","305:349"],["Over 20 minutes",0,522,591,88,"NAVIGATE_TO","305:566"]]},"305:566":{"title":"Podcast · 04 · Results · Over 20 minutes","links":[["More search options",529,65,62,70,"NAVIGATE_TO","305:445"],["Edit search query",62,68,415,65,"NAVIGATE_TO","305:760"],["Back",0,64,62,71,"NAVIGATE_TO","305:349"],["Over 20 minutes  ×",102,145,218,49,"NAVIGATE_TO","305:349"],["The science of better sleep",0,205,591,488,"NAVIGATE_TO","305:632"],["Go Home",46,1162,122,70,"NAVIGATE_TO","305:692"]]},"305:632":{"title":"Podcast · 05 · Episode · The science of better sleep · 48:32","links":[["Back to results",0,64,75,74,"GO_BACK",null]]},"305:652":{"title":"Podcast · 06 · Video · One sleep habit · 0:42","links":[["Back to results",0,64,75,74,"GO_BACK",null]]},"305:672":{"title":"Podcast · 07 · Video · Five things to do before bed · 6:14","links":[["Back to results",0,64,75,74,"GO_BACK",null]]},"305:692":{"title":"Podcast · 01 · Home – choose Search or Podcasts","links":[["Open Search",515,64,76,65,"NAVIGATE_TO","305:760"],["Podcasts",369,136,121,49,"NAVIGATE_TO","305:869"]]},"305:760":{"title":"Podcast · 02A · Search – better sleep podcast","links":[["Submit search",442,1097.6,149,67,"NAVIGATE_TO","305:349"],["Back to Home",0,62,65,70,"NAVIGATE_TO","305:692"],["Search suggestion · better sleep podcast",0,144,591,67,"NAVIGATE_TO","305:349"]]},"305:869":{"title":"Podcast · 02B · Podcasts – browse by topic","links":[["Open Search",515,64,76,65,"NAVIGATE_TO","305:760"],["Home",55,136,88,49,"NAVIGATE_TO","305:692"],["Open Better sleep podcasts",0,391,591,454,"NAVIGATE_TO","305:349"]]},"305:932":{"title":"Pinning · 01 · Open Home","links":[["Subs",143,136,77,49,"NAVIGATE_TO","305:999"]]},"305:999":{"title":"Pinning · 02 · Subs before pinning","links":[["Home",55,136,88,49,"NAVIGATE_TO","305:932"],["Active Home",52,1166,114,62,"NAVIGATE_TO","305:932"],["Mobile Home",89,1179,36,36,"NAVIGATE_TO","305:932"],["Tap All subscriptions",518,205,73,103,"NAVIGATE_TO","305:1093"],["More options for FuhNaff from Subs",276,216,46,48,"NAVIGATE_TO","305:1590"]]},"305:1093":{"title":"Pinning · 03 · All subscriptions","links":[["Back to Subs",6,65,72,64,"NAVIGATE_TO","305:999"],["More options for FuhNaff",512,422.5,66,66,"NAVIGATE_TO","305:1214"]]},"305:1214":{"title":"Pinning · 04 · Channel actions","links":[["Dismiss channel menu",0,0,591,1280,"NAVIGATE_TO","305:1093"],["Pin to top of Subs",25,1058,541,65,"NAVIGATE_TO","305:1345"],["Cancel",25,1132,541,61,"NAVIGATE_TO","305:1093"]]},"305:1345":{"title":"Pinning · 05 · Subs after pinning","links":[["Home",55,136,88,49,"NAVIGATE_TO","305:1435"],["Active Home",52,1166,114,62,"NAVIGATE_TO","305:1435"],["Mobile Home",89,1179,36,36,"NAVIGATE_TO","305:1435"]]},"305:1435":{"title":"Pinning · 06 · Return to Home","links":[["Subs",143,136,77,49,"NAVIGATE_TO","305:1502"]]},"305:1502":{"title":"Pinning · 07 · Pinned on return","links":[["Home",55,136,88,49,"NAVIGATE_TO","305:1435"],["Active Home",52,1166,114,62,"NAVIGATE_TO","305:1435"],["Mobile Home",89,1179,36,36,"NAVIGATE_TO","305:1435"]]},"305:1590":{"title":"Pinning · 04b · Channel actions from Subs","links":[["Dismiss channel menu",0,0,591,1280,"NAVIGATE_TO","305:999"],["Pin to top of Subs",25,1058,541,65,"NAVIGATE_TO","305:1345"],["Cancel",25,1132,541,61,"NAVIGATE_TO","305:999"]]}};
+const frameSrc=id=>'assets/maze-retest/'+id.replace(':','-')+'.webp';
+let navHistory=[], savedScroll=0, scrollBox;
+function show(next,back=false){
+ if(next==='home')next='305:692';
+ if(next==='pin-home'){next='305:932';navHistory=[];savedScroll=0;}
+ const spec=exactFrames[next];if(!spec)throw Error('Unknown test screen');
+ if(scrollBox&&screen==='305:349')savedScroll=scrollBox.scrollTop/Math.max(1,scrollBox.clientWidth);
+ if(!back&&exactFrames[screen]&&screen!==next)navHistory.push(screen);
+ screen=next;scrollBox=null;
  stage('prototype',2);
- screen=next;app.innerHTML='<div class="layout"><aside><h1></h1><p class="muted">Use the prototype as you normally would.</p></aside><section class="phone" aria-label="YouTube prototype"></section></div>';
- app.querySelector('h1').textContent=prompts[taskIndex];app.querySelector('aside').append(textButton('I can’t finish this task',()=>{log('gave up');finish(false)},'skip'));
- if(recorder?.state==='recording'){
-   const stop=textButton('Stop tab recording',stopCapture);
-   app.querySelector('aside').append(stop);
-   captureDone.then(()=>stop.remove());
+ app.innerHTML='<div class="layout"><aside><p class="muted"></p><h1></h1></aside><section class="phone exact-phone" aria-label="YouTube prototype"></section></div>';
+ const aside=app.querySelector('aside');
+ aside.querySelector('p').textContent='Task '+(taskIndex+1)+' of 2';
+ aside.querySelector('h1').textContent=prompts[taskIndex];
+ const goal=next==='305:632'||next==='305:1502';
+ if(goal){reachedAt=performance.now();if(taskIndex===1)stopCapture();aside.append(textButton(taskIndex===0?'Continue to next task':'Continue to feedback',()=>finish(true),'primary'));}
+ else{reachedAt=undefined;aside.append(textButton('I can’t finish this task',()=>{log('gave up');finish(false)},'skip'));}
+ if(recorder?.state==='recording'){const stop=textButton('Stop tab recording',stopCapture);aside.append(stop);captureDone.then(()=>stop.remove());}
+ const frame=app.querySelector('.phone');
+ const art=document.createElement('img');art.className='exact-art';art.src=frameSrc(next);art.alt=spec.title;art.draggable=false;frame.append(art);
+ frame.onclick=e=>{if(!e.target.closest('button')){record.taps++;record.misses++;log('unwired tap')}};
+ let stack=null;
+ if(next==='305:349'){
+   const sc=document.createElement('div');scrollBox=sc;sc.className='exact-scroll';sc.setAttribute('aria-label','Scrollable search results');sc.tabIndex=0;
+   stack=document.createElement('div');stack.className='exact-scroll-stack';sc.append(stack);frame.append(sc);
+   const visible=document.createElement('div');visible.className='exact-scroll-baseline';
+   const img=document.createElement('img');img.src=frameSrc(next);img.alt='';img.draggable=false;visible.append(img);stack.append(visible);
+   const tail=document.createElement('img');tail.src='assets/maze-retest/overflow.webp';tail.className='exact-extra';tail.alt='';tail.draggable=false;stack.append(tail);
+   const restore=savedScroll;requestAnimationFrame(()=>{sc.scrollTop=restore*sc.clientWidth});
  }
- const phone=app.querySelector('.phone');
- phone.onclick=e=>{if(!e.target.closest('button,input,label,a,form')){record.taps++;record.misses++;log('unwired tap')}};
- function action(label,fn){record.taps++;if(!record.firstAction)record.firstAction=label;if(!firstAction)firstAction=label;log(label);fn()}
- function target(name,x,y,w,h,fn,parent=phone){const b=textButton('',()=>action(name,fn),'hot');b.setAttribute('aria-label',name);Object.assign(b.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});parent.append(b)}
- function btn(label,fn,parent=phone){parent.append(textButton(label,()=>action(label,fn)))}
- function filter(){record.usedFilter=true;longOnly=true;show('list')}
- if(next.startsWith('pin-')){
-   const returned=next==='pin-returned';
-   const subs=()=>show(pinned&&leftAfterPin?'pin-returned':'pin-subs');
-   const home=()=>{if(pinned)leftAfterPin=true;show('pin-home')};
-   phone.classList.add('native','pin-phone');
-   const bar=document.createElement('div');bar.className='toolbar yt-head';bar.innerHTML='<strong><span class="brand">▶</span> YouTube</strong>';phone.append(bar);
-   const nav=document.createElement('div');nav.className='chips';phone.append(nav);
-   btn('Home',home,nav);btn('Subs',subs,nav);
-   (next==='pin-home'?nav.firstChild:nav.lastChild)?.classList.add('yt-active');
-   if(next==='pin-home'){
-     const img=document.createElement('img');img.src='assets/home.png';img.alt='YouTube Home feed';img.className='pin-feed';phone.append(img);return;
-   }
-   const title=document.createElement('h2');title.textContent=next==='pin-all'?'All subscriptions':'Subscriptions';phone.append(title);
-   if(next==='pin-all')btn('‹ Subscriptions',subs);
-   else if(next!=='pin-menu-subs'&&next!=='pin-menu-all')btn('All',()=>show('pin-all'));
-   const list=document.createElement('div');list.className='yt-channels';phone.append(list);
-   const creators=pinned?['FuhNaff','Reddy…','Darian I…','Adrian…','TK Top…']:['Reddy…','Darian I…','FuhNaff','Adrian…','TK Top…'];
-   for(const creator of creators){
-     const row=document.createElement('div');row.className='yt-channel';list.append(row);
-     const avatar=document.createElement('span');avatar.className='yt-avatar';avatar.textContent=creator[0];row.append(avatar);
-     const name=document.createElement('strong');name.textContent=creator;row.append(name);
-     if(creator==='FuhNaff'&&pinned){const tag=document.createElement('small');tag.textContent='Pinned';row.append(tag);}
-     if(creator==='FuhNaff'&&!pinned&&!next.startsWith('pin-menu')){
-       btn('⋮',()=>show(next==='pin-all'?'pin-menu-all':'pin-menu-subs'),row);
-       row.lastChild.setAttribute('aria-label','More options for FuhNaff');
-     }
-   }
-   if(next.startsWith('pin-menu')){
-     const menu=document.createElement('div');menu.className='yt-sheet';phone.append(menu);
-     btn('Pin to top of Subs',()=>{pinned=true;show('pin-subs')},menu);
-     btn('Cancel',()=>show(next==='pin-menu-all'?'pin-all':'pin-subs'),menu);
-   }
-   if(returned){
-     reachedAt=performance.now();app.querySelector('.skip').remove();
-     app.querySelector('aside').append(textButton('Continue to feedback',()=>finish(true),'primary'));
-     if(recorder?.state==='recording')stopCapture();
-   }
-   return;
+ for(const [name,x,y,w,h,kind,dst] of spec.links){
+   const inside=!!stack&&((y>=205&&y<1161)||dst==='305:632');
+   const node=textButton('',()=>{
+     record.taps++;if(!record.firstAction)record.firstAction=name;if(!firstAction)firstAction=name;log(name);
+     if(dst==='305:566'&&next!=='305:566')record.usedFilter=true;
+     if(dst==='305:1345')pinned=true;
+     if(dst==='305:1435'&&pinned)leftAfterPin=true;
+     if(['305:632','305:652','305:672'].includes(dst))record.selected={'305:632':'science','305:652':'short','305:672':'quick'}[dst];
+     if(kind==='GO_BACK'){const prev=navHistory.pop();if(prev)show(prev,true);return}
+     if(dst)show(dst);
+   },'hot');
+   node.setAttribute('aria-label',name);
+   Object.assign(node.style,{left:(x/591*100)+'%',width:(w/591*100)+'%',top:((inside?(y-205)/1464:y/1280)*100)+'%',height:((inside?h/1464:h/1280)*100)+'%'});
+   (inside?stack:frame).append(node);
  }
- if(['list','menu','duration-menu','other'].includes(next)){
-   phone.classList.add('native');phone.innerHTML='<div class="toolbar"></div>';const bar=phone.firstChild;
-   btn('‹ Back',()=>show(next==='other'?previous:next==='duration-menu'?'menu':next==='menu'?'list':listFrom),bar);
-   if(next==='other'){const p=document.createElement('p');p.textContent=items[record.selected][0]+' · '+items[record.selected][1];phone.append(p);return}
-   if(next==='menu'){btn('Search filters',()=>show('duration-menu'));return}
-   if(next==='duration-menu'){btn('Over 20 minutes',filter);btn('Any duration',()=>{longOnly=false;show('list')});return}
-   const label=document.createElement('span');label.textContent=query;bar.append(label);btn('⋮',()=>show('menu'),bar);bar.lastChild.setAttribute('aria-label','More search options');
-   const chips=document.createElement('div');chips.className='chips';phone.append(chips);
-   btn('All',()=>{longOnly=false;show('list')},chips);
-   if(longOnly)btn('Over 20 minutes ×',()=>{longOnly=false;show('list')},chips);
-   else if(task==='shortcut')btn('Over 20 minutes',filter,chips);
-   const order=longOnly?['science','routine']:task==='duration'?['science','quick','routine','short']:['short','quick','science','routine'];
-   for(const id of order){const [title,time,channel]=items[id];const card=textButton('',()=>action('Open '+id,()=>selectItem(id)),'card');card.innerHTML='<span class="art"><strong></strong><small></small></span><span class="meta"></span>';card.querySelector('strong').textContent=title;card.querySelector('small').textContent=time;card.querySelector('.meta').textContent=channel;phone.append(card)}return
- }
- const openPodcasts=()=>task==='navigation'?finish(record.firstAction==='Podcasts'):show('podcasts');
- function openSearch(origin){if(task==='navigation'){finish(false);return}searchFrom=origin;show('search')}
- function openResults(origin,nextQuery='better sleep podcast'){listFrom=origin;longOnly=false;query=nextQuery;show('list')}
- if(next==='home'){
-   phone.classList.add('scroll-phone');
-   const hero=document.createElement('div');hero.className='home-art';phone.append(hero);
-   const img=document.createElement('img');img.src='assets/home.png';img.alt='YouTube Home feed';hero.append(img);
-   target('Search',87,5,13,6,()=>openSearch('home'),hero);
-   target('Podcasts',62,10,21,5.5,openPodcasts,hero);
-   const feed=document.createElement('section');feed.className='native home-feed';feed.innerHTML='<h2>Podcasts</h2><p>Browse shows and episodes.</p>';phone.append(feed);
-   btn('Podcasts',openPodcasts,feed);
- }else if(next==='podcasts'||next==='search'){
-   phone.classList.add('native','scroll-phone');
-   const bar=document.createElement('div');bar.className='toolbar';
-   phone.append(bar);btn('‹ Back',()=>show(next==='podcasts'?'home':searchFrom),bar);
-   const h=document.createElement('h2');h.className='route-title';h.textContent=next==='podcasts'?'Podcasts':'Search YouTube';bar.append(h);
-   if(next==='podcasts')btn('Search',()=>openSearch('podcasts'),bar);
-   else {
-     const form=document.createElement('form');form.className='yt-search-form';
-     const field=document.createElement('input');field.type='search';field.name='q';field.required=true;field.placeholder='Search videos and podcasts';field.setAttribute('aria-label','Search videos and podcasts');
-     const go=textButton('Search',null);go.type='submit';form.append(field,go);phone.append(form);
-     form.onsubmit=e=>{e.preventDefault();const q=field.value.trim();if(!q)return;action('Submit search',()=>openResults('search',q));};
-   }
-   const choices=document.createElement('div');choices.className='topic-results';phone.append(choices);
-   const caption=document.createElement('p');caption.textContent=next==='podcasts'?'Browse by topic':'Suggested search';choices.append(caption);
-   btn('Better sleep podcasts',()=>openResults(next),choices);
- }else{
-   const img=document.createElement('img');img.src='assets/'+next+'.png';img.alt=items[next][0];phone.append(img);finishAfterPaint();
- }
- function finishAfterPaint(){reachedAt=performance.now();app.querySelector('.skip').remove();app.querySelector('aside').append(textButton('Continue to next task',()=>finish(true),'primary'))}
 }
 function feedback(){
  stage('panel',3);
